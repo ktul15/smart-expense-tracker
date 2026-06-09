@@ -73,6 +73,85 @@ NODE_ENV=development
 
 Follow spec §Build Order — database → backend auth → backend CRUD → Flutter auth → Flutter transactions → backend budgets/insights → Flutter remaining screens → CSV import → polish → seed → deploy.
 
+## Git Workflow (STRICT RULE)
+
+Never work directly on `main` or `dev`. Always use a feature branch.
+
+| Branch | Purpose |
+|---|---|
+| `main` | Production. Only merged from `dev` after ALL issues in a phase are complete. |
+| `dev` | Integration. Only merged from feature branches. |
+| `feature/issue-<number>-<short-description>` | One branch per GitHub issue, created from `dev`. |
+
+**Flow:** `feature/*` → `dev` → `main`
+
+### Steps for every issue
+
+1. Move issue to "In Progress" on project board:
+   ```bash
+   gh project item-edit --project-id <project-id> --id <item-id> --field-id <status-field-id> --single-select-option-id <in-progress-option-id>
+   ```
+2. ```bash
+   git checkout dev && git pull
+   git checkout -b feature/issue-<number>-<short-description>
+   ```
+3. Do all work on the feature branch.
+4. Run code review: launch a `code-reviewer` agent to analyze all changes. Present issues found to the user. Fix only issues the user approves.
+5. Present review summary to user:
+   - All files created/modified (one-line purpose each)
+   - Data flow explanation (UI → Provider → Repository → API/DB and back)
+   - Key decisions and patterns used
+6. **Wait for explicit user approval before committing. Do NOT commit until cleared.**
+7. Pull latest dev before merging:
+   ```bash
+   git checkout dev && git pull
+   git checkout -
+   git merge dev
+   ```
+   Resolve any conflicts on the feature branch first, verify everything works, then proceed.
+8. After approval, commit and merge into `dev` with `--no-ff`:
+   ```bash
+   git checkout dev
+   git merge --no-ff feature/issue-<number>-<short-description>
+   ```
+9. Close issue and mark "Done" on project board:
+   ```bash
+   gh issue close <number>
+   ```
+10. Only after an entire phase is complete, merge `dev` into `main`.
+
+## Development Workflow (Mandatory)
+
+After completing every feature, the following 3-step review flow is strictly required before merging. Do not skip any step.
+
+### Step 1 — Developer Explanation
+
+Immediately after finishing a feature, provide a detailed explanation:
+
+- What was done, why, and how — describe the feature, its purpose, and the approach taken
+- List ALL created/modified files with a one-line purpose for each
+- Explain the complete data flow through the system (e.g., UI → Provider → Repository → API/DB and back)
+
+Wait for the user to review before proceeding to Step 2.
+
+### Step 2 — Code Review
+
+After the user has reviewed Step 1:
+
+- Run a code reviewer agent to audit all feature code
+- List ALL issues found with their respective file names
+- For each issue: explain what it is, why it's a problem, and give a real-world example of the consequence if left unfixed
+
+Present the full list to the user and wait for their decision.
+
+### Step 3 — Fix Approved Issues
+
+After the user has reviewed Step 2:
+
+- The user decides which issues to fix — fix only those
+- Do NOT fix issues the user has not approved
+- If fixes are substantial (new files, significant logic changes), repeat from Step 1 for the fixes
+
 ## Definition of Done
 
-Feature complete when: API returns correct status codes, Flutter reads from API (not hardcoded), Hive cache updated on success, loading + error states handled, works offline with cached data.
+Feature complete when: API returns correct status codes, Flutter reads from API (not hardcoded), Drift cache updated on success, loading + error states handled, works offline with cached data.
